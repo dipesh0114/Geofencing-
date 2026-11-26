@@ -1,72 +1,394 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attendance System</title>
-    <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GeoAttend — Smart Geofence Attendance</title>
+  <meta name="description" content="Location-verified attendance system with geofencing, live maps, selfie verification and analytics.">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Apply saved / system theme before first paint to avoid a flash -->
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('geoattend:theme'); } catch (e) {}
+      if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Attendance System</h1>
-        </header>
-        <main>
-            <div class="profile-card">
-                <img src="1.jpg" alt="Profile Picture" class="profile-picture">
-                <h2>Dipesh patro</h2>
-                <p class="profile-description">Intern</p>
-            </div>
-            <div class="intime-outime-card">
-                <div class="intime-outime-item">
-                    <h3>Intime</h3>
-                    <p>09:00 AM</p>
-                </div>
-                <div class="intime-outime-item">
-                    <h3>Outime</h3>
-                    <p>06:00 PM</p>
-                </div>
-            </div>
-            <div class="attendance-summary">
-                <div class="summary-item">
-                    <h3>Present Days</h3>
-                    <p id="presentDays">10</p>
-                </div>
-                <div class="summary-item">
-                    <h3>Absent Days</h3>
-                    <p id="absentDays">2</p>
-                </div>
-                <div class="summary-item">
-                    <h3>Leaves</h3>
-                    <p id="leaves">1</p>
-                </div>
-                <div class="summary-item">
-                    <h3>Holidays</h3>
-                    <p id="holidays">0</p>
-                </div>
-                <div class="summary-item">
-                    <h3>Weekly Off</h3>
-                    <p id="Weekly">0</p>
-                </div>
-                <div class="summary-item">
-                    <h3>Remaining</h3>
-                    <p id="Remaining">0</p>
-                </div>
-            </div>
-            <div class="card">
-                <div class="button-group">
-                    <button id="markAttendanceButton" class="button">Mark Attendance</button>
-                    <button id="cameraButton" class="button camera-button">
-                        <img src="#" alt="Camera Icon" class="button-icon">
-                    </button>
-                </div>
-                <p id="statusMessage" class="status-message"></p>
-            </div>
-        </main>
-        <footer>
-            <p>&copy; 2024 Attendance System</p>
-        </footer>
+  <!-- ===== Icon sprite ===== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+      <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+      <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="GeoAttend home">
+      <span class="brand-logo"><svg class="i"><use href="#i-pin"/></svg></span>
+      <span class="brand-text"><strong>GeoAttend</strong><small>Smart geofence attendance</small></span>
+    </a>
+
+    <div class="clock" aria-hidden="true">
+      <span id="clockTime">--:--:--</span>
+      <small id="clockDate"></small>
     </div>
-    <script src="app.js"></script>
+
+    <div class="topbar-actions">
+      <span class="demo-badge" id="demoBadge" hidden title="Demo mode simulates being inside the geofence">
+        <svg class="i"><use href="#i-zap"/></svg>Demo
+      </span>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="i i-sun"><use href="#i-sun"/></svg>
+        <svg class="i i-moon"><use href="#i-moon"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Open settings" title="Settings">
+        <svg class="i"><use href="#i-settings"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Dashboard ===== -->
+  <main class="layout">
+
+    <!-- Profile + check-in -->
+    <section class="card hero" aria-labelledby="profileName">
+      <div class="hero-top">
+        <button class="avatar" id="avatarBtn" type="button" aria-label="Change profile photo" title="Change photo">
+          <img id="avatarImg" alt="" hidden>
+          <span id="avatarInitials">DP</span>
+        </button>
+        <div class="hero-id">
+          <p class="eyebrow" id="greeting">Welcome</p>
+          <h1 id="profileName">Dipesh Patro</h1>
+          <p class="muted" id="profileRole">Intern</p>
+        </div>
+        <span class="pill" id="statusPill" data-state="in">Not checked in</span>
+      </div>
+
+      <div class="punch">
+        <div class="punch-ring">
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-track" cx="60" cy="60" r="54"/>
+            <circle class="ring-progress" id="shiftRing" cx="60" cy="60" r="54"/>
+          </svg>
+          <button class="punch-btn" id="punchBtn" type="button" data-state="in">
+            <svg class="i" id="punchIconSvg"><use id="punchIcon" href="#i-login"/></svg>
+            <span id="punchLabel">Check In</span>
+            <small id="punchSub">Verify location to start</small>
+          </button>
+        </div>
+        <p class="punch-hint" id="punchHint" aria-live="polite">Waiting for location…</p>
+      </div>
+
+      <div class="hero-meta">
+        <div><small>Shift</small><strong id="shiftText">09:00 – 18:00</strong></div>
+        <div><small>Check in</small><strong id="inText">--:--</strong></div>
+        <div><small>Check out</small><strong id="outText">--:--</strong></div>
+        <div><small>Worked</small><strong id="workedText">0h 00m</strong></div>
+      </div>
+    </section>
+
+    <!-- Geofence map -->
+    <section class="card map-card" aria-labelledby="mapTitle">
+      <div class="card-head">
+        <div>
+          <h2 id="mapTitle"><svg class="i"><use href="#i-target"/></svg>Geofence</h2>
+          <p class="muted" id="officeLabel">Head Office · 100 m radius</p>
+        </div>
+        <span class="badge" id="fenceBadge" data-state="unknown">Locating…</span>
+      </div>
+
+      <div class="map-wrap">
+        <div id="map" aria-label="Map showing the geofence and your position"></div>
+        <div class="map-fallback" id="mapFallback" hidden>
+          <svg class="i"><use href="#i-target"/></svg>
+          <p>Map tiles couldn't load (offline?). Distance checks still work.</p>
+        </div>
+        <div class="map-overlay" id="mapOverlay" hidden>
+          <svg class="i"><use href="#i-pin"/></svg>
+          <p id="mapOverlayText">Allow location access to see where you are relative to the geofence.</p>
+          <button class="btn primary" id="enableLocBtn" type="button"><svg class="i"><use href="#i-locate"/></svg>Enable location</button>
+        </div>
+        <div class="map-tools">
+          <button class="icon-btn sm" id="locateBtn" type="button" title="Center on me" aria-label="Center map on my location"><svg class="i"><use href="#i-locate"/></svg></button>
+          <button class="icon-btn sm" id="officeBtn" type="button" title="Show geofence" aria-label="Fit map to geofence"><svg class="i"><use href="#i-building"/></svg></button>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div><small>Distance</small><strong id="distText">—</strong></div>
+        <div><small>GPS accuracy</small><strong id="accText">—</strong></div>
+        <div><small>Office is</small><strong id="dirText">—</strong></div>
+        <div><small>Updated</small><strong id="updText">—</strong></div>
+      </div>
+    </section>
+
+    <!-- Monthly overview -->
+    <section class="card stats-card" aria-labelledby="statsTitle">
+      <div class="card-head">
+        <div>
+          <h2 id="statsTitle"><svg class="i"><use href="#i-chart"/></svg>Overview</h2>
+          <p class="muted" id="statsMonth">This month</p>
+        </div>
+        <span class="streak" title="Consecutive working days present">
+          <svg class="i"><use href="#i-flame"/></svg><b id="streakNum">0</b>&nbsp;day streak
+        </span>
+      </div>
+
+      <div class="overview">
+        <div class="donut">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="rateGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+            <circle class="donut-track" cx="60" cy="60" r="52"/>
+            <circle class="donut-progress" id="rateRing" cx="60" cy="60" r="52"/>
+          </svg>
+          <div class="donut-label"><strong id="rateText">—</strong><small>Attendance</small></div>
+        </div>
+        <dl class="overview-side">
+          <div><dt>Hours logged</dt><dd id="hoursText">0.0h</dd></div>
+          <div><dt>Average day</dt><dd id="avgText">—</dd></div>
+          <div><dt>Late arrivals</dt><dd id="lateText">0</dd></div>
+        </dl>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat" data-kind="present"><small>Present</small><strong id="presentDays">0</strong></div>
+        <div class="stat" data-kind="absent"><small>Absent</small><strong id="absentDays">0</strong></div>
+        <div class="stat" data-kind="leave"><small>Leaves</small><strong id="leaveDays">0</strong></div>
+        <div class="stat" data-kind="holiday"><small>Holidays</small><strong id="holidayDays">0</strong></div>
+        <div class="stat" data-kind="weekoff"><small>Weekly off</small><strong id="weekoffDays">0</strong></div>
+        <div class="stat" data-kind="remaining"><small>Remaining</small><strong id="remainingDays">0</strong></div>
+      </div>
+    </section>
+
+    <!-- Calendar -->
+    <section class="card calendar-card" aria-labelledby="calHeading">
+      <div class="card-head">
+        <div>
+          <h2 id="calHeading"><svg class="i"><use href="#i-calendar"/></svg>Calendar</h2>
+          <p class="muted">Tap a day for details or to mark leave / holiday</p>
+        </div>
+        <div class="cal-nav">
+          <button class="icon-btn sm" id="calPrev" type="button" aria-label="Previous month"><svg class="i"><use href="#i-left"/></svg></button>
+          <button class="cal-title" id="calTitle" type="button" title="Jump to current month">Month</button>
+          <button class="icon-btn sm" id="calNext" type="button" aria-label="Next month"><svg class="i"><use href="#i-right"/></svg></button>
+        </div>
+      </div>
+      <div class="cal-week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="legend" aria-hidden="true">
+        <span data-k="present">Present</span><span data-k="late">Late</span><span data-k="absent">Absent</span>
+        <span data-k="leave">Leave</span><span data-k="holiday">Holiday</span><span data-k="weekoff">Weekly off</span>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section class="card history-card" aria-labelledby="historyTitle">
+      <div class="card-head">
+        <div>
+          <h2 id="historyTitle"><svg class="i"><use href="#i-history"/></svg>Attendance history</h2>
+          <p class="muted" id="historyCount">No records yet</p>
+        </div>
+        <button class="btn ghost" id="exportBtn" type="button"><svg class="i"><use href="#i-download"/></svg>Export CSV</button>
+      </div>
+      <div class="table-wrap" id="tableWrap" hidden>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Check in</th><th>Check out</th><th>Worked</th><th>Distance</th><th>Status</th><th>Selfie</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="historyEmpty">
+        <svg class="i"><use href="#i-calendar"/></svg>
+        <p><strong>No attendance yet.</strong><br>Check in from inside the geofence, or load sample data from <button class="link-btn" type="button" data-open-settings>Settings</button>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; <span id="year"></span> GeoAttend · Built with HTML, CSS &amp; JavaScript · Data stays on this device</p>
+  </footer>
+
+  <!-- ===== Selfie dialog ===== -->
+  <dialog class="modal" id="cameraDialog" aria-labelledby="camTitle">
+    <div class="modal-head">
+      <h3 id="camTitle"><svg class="i"><use href="#i-camera"/></svg>Selfie verification</h3>
+      <button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="cam-frame" id="camFrame">
+        <video id="camVideo" playsinline muted></video>
+        <img id="camPreview" alt="Captured selfie" hidden>
+        <div class="cam-guide" aria-hidden="true"></div>
+        <p class="cam-status" id="camStatus">Starting camera…</p>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="camSkip" type="button" hidden>Continue without photo</button>
+      <button class="btn ghost" id="camRetake" type="button" hidden><svg class="i"><use href="#i-refresh"/></svg>Retake</button>
+      <button class="btn primary" id="camCapture" type="button" disabled><svg class="i"><use href="#i-camera"/></svg>Capture</button>
+      <button class="btn primary" id="camConfirm" type="button" hidden><svg class="i"><use href="#i-check"/></svg>Use photo &amp; check in</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Day details dialog ===== -->
+  <dialog class="modal" id="dayDialog" aria-labelledby="dayTitle">
+    <div class="modal-head">
+      <h3 id="dayTitle">Day</h3>
+      <button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body" id="dayBody"></div>
+    <div class="modal-actions" id="dayActions"></div>
+  </dialog>
+
+  <!-- ===== Settings dialog ===== -->
+  <dialog class="modal wide" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm" novalidate>
+      <div class="modal-head">
+        <h3 id="settingsTitle"><svg class="i"><use href="#i-settings"/></svg>Settings</h3>
+        <button class="icon-btn sm" type="button" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+
+      <div class="modal-body">
+        <fieldset>
+          <legend><svg class="i"><use href="#i-user"/></svg>Profile</legend>
+          <div class="field-row">
+            <label class="field"><span>Full name</span><input name="name" required maxlength="40" autocomplete="name"></label>
+            <label class="field"><span>Role / department</span><input name="role" maxlength="40" autocomplete="organization-title"></label>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" type="button" id="changePhotoBtn"><svg class="i"><use href="#i-upload"/></svg>Upload photo</button>
+            <button class="btn ghost" type="button" id="removePhotoBtn"><svg class="i"><use href="#i-x"/></svg>Remove photo</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><svg class="i"><use href="#i-target"/></svg>Geofence</legend>
+          <label class="field"><span>Location name</span><input name="officeName" required maxlength="40"></label>
+          <div class="field-row">
+            <label class="field"><span>Latitude</span><input name="lat" type="number" step="any" min="-90" max="90" required inputmode="decimal"></label>
+            <label class="field"><span>Longitude</span><input name="lng" type="number" step="any" min="-180" max="180" required inputmode="decimal"></label>
+          </div>
+          <label class="field">
+            <span>Radius <output id="radiusOut">100 m</output></span>
+            <input name="radius" type="range" min="25" max="1000" step="5">
+          </label>
+          <button class="btn ghost" type="button" id="useHereBtn"><svg class="i"><use href="#i-locate"/></svg>Use my current location</button>
+        </fieldset>
+
+        <fieldset>
+          <legend><svg class="i"><use href="#i-calendar"/></svg>Shift</legend>
+          <div class="field-row">
+            <label class="field"><span>Start</span><input name="shiftStart" type="time" required></label>
+            <label class="field"><span>End</span><input name="shiftEnd" type="time" required></label>
+            <label class="field"><span>Grace (min)</span><input name="graceMinutes" type="number" min="0" max="120" required></label>
+          </div>
+          <p class="field-label">Weekly off</p>
+          <div class="day-chips">
+            <label><input type="checkbox" name="weeklyOff" value="0"><span>Sun</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="1"><span>Mon</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="2"><span>Tue</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="3"><span>Wed</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="4"><span>Thu</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="5"><span>Fri</span></label>
+            <label><input type="checkbox" name="weeklyOff" value="6"><span>Sat</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend><svg class="i"><use href="#i-shield"/></svg>Verification</legend>
+          <label class="switch">
+            <span><strong>Require selfie on check-in</strong><small>Captures a photo as proof of presence.</small></span>
+            <input type="checkbox" name="requireSelfie" role="switch">
+          </label>
+          <label class="switch">
+            <span><strong>Demo mode</strong><small>Simulates being inside the geofence. Handy for presentations.</small></span>
+            <input type="checkbox" name="demoMode" role="switch">
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend><svg class="i"><use href="#i-database"/></svg>Data</legend>
+          <div class="btn-row">
+            <button class="btn ghost" type="button" id="sampleBtn"><svg class="i"><use href="#i-zap"/></svg>Load sample data</button>
+            <button class="btn ghost" type="button" id="backupBtn"><svg class="i"><use href="#i-download"/></svg>Backup (JSON)</button>
+            <button class="btn ghost" type="button" id="importBtn"><svg class="i"><use href="#i-upload"/></svg>Restore backup</button>
+            <button class="btn danger" type="button" id="resetBtn"><svg class="i"><use href="#i-trash"/></svg>Reset everything</button>
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn ghost" type="button" data-close>Cancel</button>
+        <button class="btn primary" type="submit"><svg class="i"><use href="#i-check"/></svg>Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="photoInput" accept="image/*" hidden>
+  <input type="file" id="importInput" accept="application/json,.json" hidden>
+
+  <div class="toasts" id="toasts" popover="manual" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/geo.js" defer></script>
+  <script src="js/camera.js" defer></script>
+  <script src="js/map.js" defer></script>
+  <script src="js/attendance.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>
