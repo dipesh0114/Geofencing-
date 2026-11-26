@@ -9,7 +9,7 @@
   const KEY = 'geoattend:v1';
 
   const DEFAULTS = Object.freeze({
-    profile: { name: 'Dipesh Patro', role: 'Intern', photo: '' },
+    profile: { name: 'Employee Name', role: 'Intern', photo: '' },
     settings: {
       officeName: 'Head Office',
       lat: 19.314962,
